@@ -122,12 +122,11 @@ const terrainUniforms = {
   const cellOk = (c, r) => c >= 0 && r >= 0 && c < W - 1 && r < H - 1 &&
     !Number.isNaN(Z[r * W + c]) && !Number.isNaN(Z[r * W + c + 1]) && !Number.isNaN(Z[(r + 1) * W + c]) && !Number.isNaN(Z[(r + 1) * W + c + 1]);
   const idx = [];
-  const wall = [], wallTop = [];
+  const wall = [];
   const pushWall = (i0, i1) => {
     const x0 = pos[i0 * 3], y0 = pos[i0 * 3 + 1], z0 = pos[i0 * 3 + 2];
     const x1 = pos[i1 * 3], y1 = pos[i1 * 3 + 1], z1 = pos[i1 * 3 + 2];
     wall.push(x0, y0, z0, x0, BASE, z0, x1, y1, z1, x1, y1, z1, x0, BASE, z0, x1, BASE, z1);
-    wallTop.push(y0, y0, y1, y1, y0, y1);
   };
   for (let r = 0; r < H - 1; r++) for (let c = 0; c < W - 1; c++) {
     if (!cellOk(c, r)) continue;
@@ -146,54 +145,36 @@ const terrainUniforms = {
     uniforms: terrainUniforms,
     extensions: { derivatives: true },
     vertexShader: /* glsl */`
-      varying float vElev; varying vec3 vN; varying vec3 vL; varying vec2 vXZ; varying vec3 vWN;
+      varying float vElev; varying vec3 vN; varying vec3 vL; varying vec2 vXZ;
       uniform vec3 uLight;
       void main(){
-        vElev = position.y; vXZ = position.xz; vWN = normal;
+        vElev = position.y; vXZ = position.xz;
         vN = normalize(normalMatrix * normal);
         vL = normalize((viewMatrix * vec4(uLight, 0.0)).xyz);
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }`,
     fragmentShader: /* glsl */`
-      varying float vElev; varying vec3 vN; varying vec3 vL; varying vec2 vXZ; varying vec3 vWN;
+      varying float vElev; varying vec3 vN; varying vec3 vL; varying vec2 vXZ;
       uniform float uZmin, uZmax, uPlane, uPlaneOn, uContours, uRoadsOn;
-      uniform sampler2D uRoads; uniform vec2 uSize; uniform vec3 uLight;
-      // anti-aliased line of constant pixel width w along iso-values of v
-      float iso(float v, float w){ float f = abs(fract(v - 0.5) - 0.5) / max(fwidth(v), 1e-4); return 1.0 - smoothstep(w - 0.6, w + 0.6, f); }
+      uniform sampler2D uRoads; uniform vec2 uSize;
+      float iso(float v, float w){ float f = abs(fract(v - 0.5) - 0.5) / max(fwidth(v), 1e-4); return 1.0 - clamp(f / w, 0.0, 1.0); }
       void main(){
         float t = clamp((vElev - uZmin) / (uZmax - uZmin), 0.0, 1.0);
-        // calm site-model board: cool stone on low ground warming to paper on the hill tops
-        vec3 c = mix(vec3(0.835, 0.83, 0.80), vec3(0.972, 0.962, 0.932), smoothstep(0.0, 1.0, t));
-        c = mix(vec3(0.74, 0.80, 0.815), c, smoothstep(0.2, 1.1, vElev));     // wet low ground by the lake
-
-        // soft hillshade, no harsh blacks
-        float d = dot(normalize(vN), normalize(vL));
-        float shade = 0.78 + 0.26 * clamp(d, 0.0, 1.0);
-
+        vec3 c = mix(vec3(0.775, 0.765, 0.715), vec3(0.955, 0.94, 0.895), smoothstep(0.0, 1.0, t));
+        c = mix(vec3(0.66, 0.74, 0.76), c, smoothstep(0.15, 0.9, vElev));      // wet low ground by the lake
+        float d = max(dot(normalize(vN), normalize(vL)), 0.0);
         vec4 rd = uRoadsOn > 0.5 ? texture2D(uRoads, vec2(vXZ.x / uSize.x, 1.0 - vXZ.y / uSize.y)) : vec4(0.0);
-        float k = (1.0 - rd.a) * smoothstep(0.8, 1.6, vElev);   // no contours on the noisy wet ground by the lake
         if (uContours > 0.5) {
-          float fw = fwidth(vElev);
-          // stacked-layer look: each 1 m board casts a thin shadow onto the one below, or catches light
-          vec2 nh = vWN.xz; float sl = length(nh);
-          float face = dot(nh / max(sl, 1e-4), normalize(uLight.xz));
-          float below = (1.0 - fract(vElev)) / max(fw, 1e-4);          // px below the next contour up
-          float lip = (1.0 - smoothstep(0.0, 5.0, below)) * smoothstep(0.03, 0.12, sl) * (1.0 - smoothstep(0.12, 0.35, fw));
-          shade *= 1.0 - 0.16 * lip * clamp(-face, 0.0, 1.0);
-          shade *= 1.0 + 0.06 * lip * clamp(face, 0.0, 1.0);
-          // 1 m hairlines fade out before they crowd, 5 m index contours stay
-          float fine = iso(vElev, 0.55) * (1.0 - smoothstep(0.18, 0.5, fw));
-          float idx = iso(vElev / 5.0, 0.95) * (1.0 - smoothstep(0.5, 1.6, fw));
-          vec3 ink = vec3(0.29, 0.26, 0.23);
-          c = mix(c, ink, fine * 0.30 * k);
-          c = mix(c, ink, idx * 0.72 * k);
+          float k = 1.0 - rd.a;
+          c = mix(c, c * 0.8, iso(vElev, 0.9) * 0.6 * k);
+          c = mix(c, vec3(0.38, 0.33, 0.28), iso(vElev / 5.0, 1.2) * 0.65 * k);
         }
-        c *= mix(shade, 0.9 + 0.12 * clamp(d, 0.0, 1.0), rd.a);
-        c = mix(c, rd.rgb * (0.9 + 0.12 * clamp(d, 0.0, 1.0)), rd.a);
+        c = mix(c, rd.rgb, rd.a);
+        c *= mix(0.55 + 0.5 * d, 0.86 + 0.18 * d, rd.a);
         if (uPlaneOn > 0.5) {
           float v = vElev - uPlane; float f = abs(v) / max(fwidth(v), 1e-4);
-          c = mix(c, vec3(0.85, 0.26, 0.16), (1.0 - smoothstep(1.0, 2.2, f)));
-          if (v > 0.0) c = mix(c, vec3(0.85, 0.26, 0.16), 0.16);
+          c = mix(c, vec3(0.85, 0.26, 0.16), (1.0 - clamp(f / 1.6, 0.0, 1.0)));
+          if (v > 0.0) c = mix(c, vec3(0.85, 0.26, 0.16), 0.18);
         }
         gl_FragColor = vec4(c, 1.0);
       }`,
@@ -202,30 +183,16 @@ const terrainUniforms = {
 
   const wg = new THREE.BufferGeometry();
   wg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(wall), 3));
-  wg.setAttribute('aTop', new THREE.BufferAttribute(new Float32Array(wallTop), 1));
   wg.computeVertexNormals();
-  // cut edge of the model, drawn like a laser-cut site model: 1 m boards, 5 m joints, dark plinth
   const wmat = new THREE.ShaderMaterial({
     uniforms: { uLight: { value: LIGHT }, uBase: { value: BASE } },
-    extensions: { derivatives: true },
-    vertexShader: `attribute float aTop; varying vec3 vN; varying vec3 vL; varying float vY; varying float vTop; uniform vec3 uLight;
-      void main(){ vY = position.y; vTop = aTop; vN = normalize(normalMatrix*normal); vL = normalize((viewMatrix*vec4(uLight,0.)).xyz);
+    vertexShader: `varying vec3 vN; varying vec3 vL; varying float vY; uniform vec3 uLight;
+      void main(){ vY = position.y; vN = normalize(normalMatrix*normal); vL = normalize((viewMatrix*vec4(uLight,0.)).xyz);
       gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-    fragmentShader: `varying vec3 vN; varying vec3 vL; varying float vY; varying float vTop; uniform float uBase;
-      float iso(float v, float w){ float f = abs(fract(v - 0.5) - 0.5) / max(fwidth(v), 1e-4); return 1.0 - smoothstep(w - 0.6, w + 0.6, f); }
-      void main(){
-        float d = abs(dot(normalize(vN), normalize(vL)));
-        float layer = floor(vY);
-        vec3 c = vec3(0.86, 0.835, 0.79) * (0.985 + 0.03 * mod(layer, 2.0) * (1.0 - smoothstep(0.08, 0.25, fwidth(vY))));    // alternating boards
-        c = mix(c, c * 0.8, iso(vY, 0.5) * (1.0 - smoothstep(0.08, 0.25, fwidth(vY))));
-        c = mix(c, vec3(0.42, 0.39, 0.35), iso(vY / 5.0, 0.6) * 0.6 * (1.0 - smoothstep(0.4, 1.2, fwidth(vY))));
-        c *= 0.8 + 0.22 * d;
-        c = mix(c, vec3(0.2, 0.19, 0.18) * (0.85 + 0.2 * d), step(vY, uBase + 1.6));
-        // crisp ink line where the cut meets the ground surface
-        float top = (vTop - vY) / max(fwidth(vY), 1e-4);
-        c = mix(c, vec3(0.2, 0.18, 0.16), 1.0 - smoothstep(0.6, 1.6, top));
-        gl_FragColor = vec4(c, 1.);
-      }`,
+    fragmentShader: `varying vec3 vN; varying vec3 vL; varying float vY; uniform float uBase;
+      void main(){ float d = abs(dot(normalize(vN), normalize(vL)));
+      vec3 c = mix(vec3(0.42,0.38,0.33), vec3(0.58,0.53,0.46), smoothstep(uBase, uBase+6., vY));
+      c *= 0.75 + 0.3*d; gl_FragColor = vec4(c,1.); }`,
     side: THREE.DoubleSide,
   });
   world.add(new THREE.Mesh(wg, wmat));
@@ -573,73 +540,6 @@ function placeLabels() {
     el.style.display = 'block';
     el.className = 'lb' + (it === S.sel ? ' sel' : S.refOn && it.roof > S.ref ? ' over' : '');
     el.style.transform = `translate(${Math.round(r[0])}px,${Math.round(r[1])}px)`;
-  }
-  placeContourLabels(placed);
-}
-
-/* ---------------- contour labels ----------------
-   Elevation figures set into the 5 m index contours, as on a survey plan:
-   rotated to follow the line, always upright, and kept clear of buildings. */
-const contourLabels = (() => {
-  const near = (x, z, pad) => items.some((it) => {
-    const r = it.size / 2 + pad;
-    return Math.abs(x - it.cx) < r && Math.abs(z - it.cz) < r;
-  });
-  const out = [], step = 3;
-  for (let lv = Math.ceil(META.zmin / 5) * 5 || 5; lv <= META.zmax; lv += 5) {
-    if (lv <= 0) continue;
-    const mine = [];
-    for (let r = 0; r < H - step; r += step) for (let c = 0; c < W - step; c += step) {
-      const a = zAt(c, r), b = zAt(c + step, r);
-      if (Number.isNaN(a) || Number.isNaN(b) || (a - lv) * (b - lv) > 0 || a === b) continue;
-      const x = (c + 0.5 + step * (lv - a) / (b - a)) * RES, z = (r + 0.5) * RES;
-      const gx = (heightAt(x + 2, z) - heightAt(x - 2, z)) / 4, gz = (heightAt(x, z + 2) - heightAt(x, z - 2)) / 4;
-      const gm = Math.hypot(gx, gz);
-      if (!(gm > 0.04 && gm < 1.2)) continue;                     // a clear, not noisy, line
-      // the line should run straight for a few metres either side, so the figure sits on it cleanly
-      const tx = -gz / gm, tz = gx / gm;
-      if (Math.abs(heightAt(x + tx * 5, z + tz * 5) - lv) > 0.45 || Math.abs(heightAt(x - tx * 5, z - tz * 5) - lv) > 0.45) continue;
-      if (near(x, z, 10) || roadAt(x, z)) continue;
-      if (mine.some((m) => Math.hypot(m.x - x, m.z - z) < 85) || out.some((m) => Math.hypot(m.x - x, m.z - z) < 22)) continue;
-      mine.push({ x, z, lv, tx, tz });
-    }
-    out.push(...mine);
-  }
-  for (const m of out) {
-    m.el = document.createElement('div'); m.el.className = 'cl'; m.el.textContent = m.lv;
-    labelLayer.appendChild(m.el);
-  }
-  return out;
-})();
-const clA = new THREE.Vector3(), clB = new THREE.Vector3();
-const toScreen = (v, Wd, Hd) => [(v.x + 1) / 2 * Wd, (1 - v.y) / 2 * Hd];
-function placeContourLabels(placed) {
-  const on = terrainUniforms.uContours.value > 0.5;
-  const Wd = canvas.clientWidth, Hd = canvas.clientHeight;
-  const meshes = items.map((it) => it.mesh);
-  for (const m of contourLabels) {
-    const el = m.el;
-    if (!on) { el.style.display = 'none'; continue; }
-    const p = worldOf(m.x, m.lv, m.z);
-    clA.copy(p).project(camera);
-    if (clA.z > 1 || Math.abs(clA.x) > 0.98 || Math.abs(clA.y) > 0.98) { el.style.display = 'none'; continue; }
-    const [x, y] = toScreen(clA, Wd, Hd);
-    const [x1, y1] = toScreen(clB.copy(worldOf(m.x + m.tx * 4, m.lv, m.z + m.tz * 4)).project(camera), Wd, Hd);
-    const len = Math.hypot(x1 - x, y1 - y);
-    if (len < 4) { el.style.display = 'none'; continue; }       // too far away to read
-    let th = Math.atan2(y1 - y, x1 - x);
-    // follow the line but never upside down
-    if (th > Math.PI / 2) th -= Math.PI; else if (th < -Math.PI / 2) th += Math.PI;
-    const r = [x - 10, y - 7, x + 10, y + 7];
-    if (placed.some((q) => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1])) { el.style.display = 'none'; continue; }
-    // hidden behind a building?
-    ray.set(camera.position, clB.copy(p).sub(camera.position).normalize());
-    const dist = camera.position.distanceTo(p);
-    const hit = ray.intersectObjects(meshes, false)[0];
-    if (hit && hit.distance < dist - 2) { el.style.display = 'none'; continue; }
-    placed.push(r);
-    el.style.display = 'block';
-    el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%) rotate(${th.toFixed(3)}rad)`;
   }
 }
 
