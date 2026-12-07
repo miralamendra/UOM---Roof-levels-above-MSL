@@ -45,7 +45,7 @@ The 2-storey building reaches **17 m higher** than the 3-storey one. This model 
 | **Try more floors** | Add or remove floors on any building and see its new top height straight away. |
 | **Adjustable rule** | Change the height of one floor and the roof allowance; every building updates. |
 | **Building list** | Sort and search all 76 buildings, and download the table as a CSV file. |
-| **Map tools** | Compass, 2D and 3D views, zoom buttons, scale bar, roads, 1 m contour lines and the ground level under the pointer. |
+| **Map tools** | Compass, 2D and 3D views, zoom buttons, scale bar, roads, 5 m contour lines and the ground level under the pointer. |
 
 ## Open it
 

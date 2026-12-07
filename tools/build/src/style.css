@@ -164,8 +164,6 @@ td .m{color:var(--accent);font-weight:600}
 #labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .lb{position:absolute;left:0;top:0;font-size:11px;font-weight:500;padding:0 5px;background:rgba(255,255,255,.92);color:var(--ink);
   border-radius:4px;box-shadow:0 0 0 1px rgba(27,26,24,.12),0 1px 2px rgba(0,0,0,.08);white-space:nowrap;line-height:16px;will-change:transform}
-.cl{position:absolute;left:0;top:0;font-size:10px;font-weight:600;letter-spacing:.02em;color:#4a443d;line-height:12px;padding:0 3px;
-  background:#eeebe4;border-radius:2px;white-space:nowrap;will-change:transform;font-variant-numeric:tabular-nums}
 .lb.over{background:var(--alert);color:#fff;box-shadow:0 1px 2px rgba(0,0,0,.18)}
 .lb.sel{background:var(--ink);color:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25)}
 #tip{position:absolute;pointer-events:none;background:rgba(27,26,24,.94);color:#fff;padding:9px 11px;font-size:12px;line-height:1.5;max-width:280px;z-index:5;
