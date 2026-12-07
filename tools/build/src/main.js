@@ -343,6 +343,7 @@ function compute() {
   domain = [lo, hi === lo ? lo + 5 : hi];
   for (const it of items) it.uniforms.uColor.value.copy(rampAt((it[S.mode] - domain[0]) / (domain[1] - domain[0])));
   refreshPlane();
+  $('calcSum').textContent = `${S.fh} m per floor`;
   renderLegend();
   renderTable();
   renderCard();
@@ -376,7 +377,8 @@ function renderLegend() {
 
 function renderRefStat() {
   const el = $('refStat');
-  if (!S.refOn) { el.innerHTML = 'Height limit is switched off.'; return; }
+  el.classList.toggle('off', !S.refOn);
+  if (!S.refOn) { el.innerHTML = 'Switch on to compare buildings with a height limit.'; return; }
   const over = items.filter((it) => it.roof > S.ref);
   const top = items.reduce((p, q) => (q.roof > p.roof ? q : p));
   el.innerHTML = `<b>${over.length}</b> of ${items.length} buildings go above ${fmt(S.ref)} m.<br>` +
@@ -444,10 +446,11 @@ function sectionSVG(it) {
 
 function renderCard() {
   const el = $('card'), it = S.sel;
-  if (!it) { el.className = 'card empty'; el.innerHTML = '<p>Click a building in the model, or a row in the table below.</p>'; return; }
+  if (!it) { el.hidden = true; el.innerHTML = ''; return; }
   const b = it.b, sf = surveyedFloors(b);
-  el.className = 'card';
+  el.hidden = false;
   el.innerHTML = `
+    <button class="close" id="cardClose" title="Close" aria-label="Close">&times;</button>
     <h3>${esc(it.name)}</h3>
     <div class="meta">${[b.dept, b.code ? 'Building no. ' + b.code : null, b.zone ? 'Zone ' + b.zone : null].filter(Boolean).map(esc).join(', ') || '&nbsp;'}</div>
     <div class="stack">
@@ -464,7 +467,7 @@ function renderCard() {
     <div class="whatif">
       <span class="lab">Try more or fewer floors ${it.modified ? '<span class="mod">(changed)</span>' : ''}</span>
       <button id="fMinus" title="One floor less">−</button><b>${it.floors}</b><button id="fPlus" title="One floor more">+</button>
-      <button id="fReset" style="width:auto;padding:2px 7px" ${it.modified ? '' : 'disabled'}>Original: ${sf ?? 'not known'}</button>
+      <button id="fReset" ${it.modified ? '' : 'disabled'}>Original: ${sf ?? 'not known'}</button>
     </div>
     ${b.floorsRaw && b.floorsRaw.includes(',') ? `<div class="note">This building has parts with ${esc(b.floorsRaw.replace(/,/g, ', '))} floors. The tallest part is shown.</div>` : ''}
     ${it.unknown ? '<div class="note">The number of floors is not recorded, so 1 floor is assumed.</div>' : ''}
@@ -472,6 +475,7 @@ function renderCard() {
   $('fMinus').onclick = () => { S.overrides.set(b.id, Math.max(1, it.floors - 1)); compute(); };
   $('fPlus').onclick = () => { S.overrides.set(b.id, Math.min(30, it.floors + 1)); compute(); };
   $('fReset').onclick = () => { S.overrides.delete(b.id); compute(); };
+  $('cardClose').onclick = () => select(null);
 }
 
 /* ---------------- selection / hover ---------------- */
@@ -662,7 +666,21 @@ $('csv').onclick = () => {
   a.href = URL.createObjectURL(new Blob([txt], { type: 'text/csv' }));
   a.download = 'UoM_building_heights.csv'; a.click();
 };
-addEventListener('keydown', (e) => { if (e.key === 'Escape') select(null); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (!$('help').hidden) toggle('help', 'helpBtn', false); else select(null); } });
+function toggle(panelId, btnId, force) {
+  const p = $(panelId), open = force ?? p.hidden;
+  p.hidden = !open; $(btnId).setAttribute('aria-expanded', String(open));
+}
+$('listBtn').onclick = () => { toggle('listPanel', 'listBtn'); if (!$('listPanel').hidden && S.sel) tbody.querySelector(`tr[data-id="${S.sel.b.id}"]`)?.scrollIntoView({ block: 'nearest' }); };
+$('helpBtn').onclick = () => toggle('help', 'helpBtn');
+$('listCount').textContent = items.length;
+{ // first-use hint: fades after the first interaction with the map, or after 10 s
+  const hint = $('hint'); let gone = false;
+  const hide = () => { if (gone) return; gone = true; hint.classList.add('gone'); setTimeout(() => (hint.hidden = true), 600); };
+  canvas.addEventListener('pointerdown', () => setTimeout(hide, 1500), { once: true });
+  canvas.addEventListener('wheel', () => setTimeout(hide, 1500), { once: true, passive: true });
+  setTimeout(hide, 10000);
+}
 
 /* ---------------- loop ---------------- */
 let dirty = true;

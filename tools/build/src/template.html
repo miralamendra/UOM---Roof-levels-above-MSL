@@ -12,42 +12,29 @@
   <div id="labels"></div>
   <div id="tip" hidden></div>
 
-  <aside id="left" class="dock">
+  <!-- ============ left: one compact panel ============ -->
+  <aside id="left" class="panel">
     <header class="head">
       <div class="kicker">University of Moratuwa</div>
       <h1>Building Heights Above Sea Level</h1>
-      <p class="sub">All heights are measured from <b>MSL (mean sea level)</b>, the average level of the sea, taken as 0&nbsp;m. A building's top height is the ground level where it stands plus the building's own height. So a short building on high ground can reach higher than a tall building on low ground.</p>
+      <p class="sub">How high the top of each building reaches above <b>mean sea level (MSL)</b>.</p>
+      <details class="explain">
+        <summary>What does this mean?</summary>
+        <p>MSL is the average level of the sea, taken as 0&nbsp;m. A building's top height is the ground level where it stands plus the building's own height. The campus ground rises by more than 20&nbsp;m, so a short building on high ground can reach higher than a tall building on low ground.</p>
+      </details>
     </header>
 
-    <section>
-      <h2>How building height is calculated</h2>
-      <label class="row">
-        <span>Height of one floor</span>
-        <span class="num"><input id="fh" type="number" step="0.1" min="2.5" max="6" value="3.5"> m</span>
-      </label>
-      <input id="fhR" type="range" min="2.5" max="6" step="0.1" value="3.5">
-      <label class="row">
-        <span>Extra height for the roof</span>
-        <span class="num"><input id="ra" type="number" step="0.1" min="0" max="6" value="1.0"> m</span>
-      </label>
-      <input id="raR" type="range" min="0" max="6" step="0.1" value="1.0">
-      <p class="hint">Building height = number of floors x height of one floor + roof. If a building has parts with different numbers of floors, the tallest part is used.</p>
-    </section>
-
-    <section>
-      <h2>Height limit</h2>
-      <label class="row check">
-        <span><input id="refOn" type="checkbox" checked> Show limit</span>
-        <span class="num"><input id="ref" type="number" step="0.5" min="0" max="120" value="30"> m above MSL</span>
-      </label>
-      <input id="refR" type="range" min="0" max="80" step="0.5" value="30">
+    <section class="main">
+      <div class="row">
+        <label class="switch"><input id="refOn" type="checkbox" checked><span></span>Height limit</label>
+        <span class="num"><input id="ref" type="number" step="0.5" min="0" max="120" value="30"> m</span>
+      </div>
+      <input id="refR" type="range" min="0" max="80" step="0.5" value="30" aria-label="Height limit">
       <div class="stat" id="refStat"></div>
-      <p class="hint">A flat sheet is drawn at this height. Any part of a building that goes above it is shown with red stripes.</p>
     </section>
 
-    <section>
-      <h2>Colour buildings by</h2>
-      <div class="seg" id="mode">
+    <section class="main">
+      <div class="seg" id="mode" role="tablist" aria-label="Colour buildings by">
         <button data-m="roof" class="on">Top height</button>
         <button data-m="height">Own height</button>
         <button data-m="ground">Ground level</button>
@@ -59,66 +46,96 @@
       </div>
     </section>
 
-    <section>
-      <h2>View</h2>
-      <label class="row">
-        <span>Stretch heights for easier viewing</span>
-        <span class="num" id="exV">Actual</span>
-      </label>
-      <input id="ex" type="range" min="1" max="4" step="0.1" value="1">
-      <div class="checks">
-        <label><input id="lbl" type="checkbox" checked> Show height labels</label>
-        <label><input id="rds" type="checkbox" checked> Show roads</label>
-        <label><input id="cnt" type="checkbox" checked> Show ground contour lines (every 1 m)</label>
+    <details class="more">
+      <summary>Height calculation <span class="sumv" id="calcSum">3.5 m per floor</span></summary>
+      <div class="body">
+        <div class="row"><span>Height of one floor</span><span class="num"><input id="fh" type="number" step="0.1" min="2.5" max="6" value="3.5"> m</span></div>
+        <input id="fhR" type="range" min="2.5" max="6" step="0.1" value="3.5" aria-label="Height of one floor">
+        <div class="row"><span>Extra height for the roof</span><span class="num"><input id="ra" type="number" step="0.1" min="0" max="6" value="1.0"> m</span></div>
+        <input id="raR" type="range" min="0" max="6" step="0.1" value="1.0" aria-label="Extra height for the roof">
+        <p class="hint">Building height = floors x height of one floor + roof. If a building has parts with different numbers of floors, the tallest part is used.</p>
       </div>
-      <div class="btns">
-        <button id="resetView">Reset view</button>
-        <button id="topView">Top view</button>
-        <button id="csv">Download table</button>
-      </div>
-    </section>
+    </details>
 
-    <section>
+    <details class="more">
+      <summary>Display options</summary>
+      <div class="body">
+        <div class="row"><span>Stretch heights</span><span class="num" id="exV">Actual</span></div>
+        <input id="ex" type="range" min="1" max="4" step="0.1" value="1" aria-label="Stretch heights">
+        <label class="switch"><input id="lbl" type="checkbox" checked><span></span>Height labels</label>
+        <label class="switch"><input id="rds" type="checkbox" checked><span></span>Roads</label>
+        <label class="switch"><input id="cnt" type="checkbox" checked><span></span>Ground contour lines (1 m)</label>
+      </div>
+    </details>
+  </aside>
+
+  <!-- ============ right: shown only when needed ============ -->
+  <div id="right">
+    <div class="toolbar">
+      <button id="listBtn" class="tb" aria-expanded="false">
+        <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 3.5h10M2 7h10M2 10.5h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        Building list <span class="pill" id="listCount">76</span>
+      </button>
+      <button id="helpBtn" class="tb icon" aria-expanded="false" title="How to move around">?</button>
+    </div>
+
+    <div id="help" class="panel pop" hidden>
       <h2>Moving around</h2>
       <dl class="keys">
         <dt>Move the map</dt><dd>Left-click and drag</dd>
         <dt>Rotate and tilt</dt><dd>Right-click and drag, or Shift + drag</dd>
-        <dt>Zoom</dt><dd>Mouse wheel (zooms to the pointer)</dd>
-        <dt>Go to a building</dt><dd>Double-click it</dd>
+        <dt>Zoom</dt><dd>Mouse wheel, towards the pointer</dd>
+        <dt>Open a building</dt><dd>Click it. Double-click to fly to it.</dd>
         <dt>Touch screen</dt><dd>One finger moves, two fingers zoom and rotate</dd>
       </dl>
-    </section>
-  </aside>
+    </div>
 
-  <aside id="right" class="dock">
-    <div id="card" class="card empty">
-      <p>Click a building in the model, or a row in the table below.</p>
-    </div>
-    <div class="tablehead">
-      <h2>Buildings <span id="count"></span></h2>
-      <input id="q" type="search" placeholder="Search buildings">
-    </div>
-    <div class="unit">Heights in metres above MSL. Click a column name to sort.</div>
-    <div class="tablewrap">
-      <table id="tbl">
-        <thead><tr>
-          <th data-k="name">Building</th>
-          <th data-k="floors" class="n">Floors</th>
-          <th data-k="ground" class="n" title="Ground level where the building stands">Ground</th>
-          <th data-k="roof" class="n sorted desc" title="Top of the building">Top</th>
-          <th data-k="delta" class="n" title="How far the top is above (+) or below (-) the height limit">vs limit</th>
-        </tr></thead>
-        <tbody></tbody>
-      </table>
-    </div>
-  </aside>
+    <div id="card" class="panel" hidden></div>
 
+    <div id="listPanel" class="panel" hidden>
+      <div class="tablehead">
+        <input id="q" type="search" placeholder="Search buildings" aria-label="Search buildings">
+        <button id="csv" title="Download this table as a CSV file">Download</button>
+      </div>
+      <div class="unit"><span id="count"></span> buildings. Heights in metres above MSL. Click a column to sort.</div>
+      <div class="tablewrap">
+        <table id="tbl">
+          <thead><tr>
+            <th data-k="name">Building</th>
+            <th data-k="floors" class="n">Floors</th>
+            <th data-k="ground" class="n" title="Ground level where the building stands">Ground</th>
+            <th data-k="roof" class="n sorted desc" title="Top of the building">Top</th>
+            <th data-k="delta" class="n" title="How far the top is above (+) or below (-) the height limit">vs limit</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ map controls ============ -->
   <div id="hud">
-    <svg id="north" viewBox="-20 -20 40 40" width="38" height="38"><g id="northG"><path d="M0,-15 L6,8 L0,4 L-6,8 Z" fill="#23211d"/><path d="M0,-15 L0,4 L-6,8 Z" fill="#6f6a60"/></g><text x="0" y="-16" text-anchor="middle" font-size="8" font-weight="600" fill="#23211d" id="nT">N</text></svg>
+    <div class="mapbtns">
+      <button id="resetView" class="tb icon" title="Reset view" aria-label="Reset view">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.6-3.7M3 2.5v2.8h2.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button id="topView" class="tb icon" title="View from above" aria-label="View from above">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M2.5 8h11M8 2.5v11" stroke="currentColor" stroke-width="1.2"/></svg>
+      </button>
+    </div>
+    <svg id="north" viewBox="-20 -20 40 40" width="40" height="40"><g id="northG"><path d="M0,-13 L5.5,7 L0,3.5 L-5.5,7 Z" fill="#1b1a18"/><path d="M0,-13 L0,3.5 L-5.5,7 Z" fill="#76726a"/></g><text x="0" y="-14" text-anchor="middle" font-size="7.5" font-weight="650" fill="#1b1a18" id="nT">N</text></svg>
     <div id="scale"><div id="scaleBar"></div><span id="scaleTxt"></span></div>
     <div id="readout"></div>
   </div>
-  <div id="foot">Ground levels from the university elevation model (0.5 m grid). Roads from OpenStreetMap contributors. MSL means mean sea level. All heights are in metres.</div>
+
+  <div id="hint" role="status">
+    <span><kbd>Left-drag</kbd> move</span>
+    <span><kbd>Right-drag</kbd> rotate</span>
+    <span><kbd>Scroll</kbd> zoom</span>
+    <span><kbd>Click</kbd> a building for details</span>
+  </div>
+
+  <div id="foot">Ground levels: university elevation model, 0.5 m grid. Roads: © OpenStreetMap contributors. All heights in metres.</div>
 </div>
 <script>/*DATA*/</script>
 <script>/*JS*/</script>
