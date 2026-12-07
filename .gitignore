@@ -1,0 +1,5 @@
+node_modules/
+.claude/
+*.zip
+data_raw/dem/
+data_raw/bld/
