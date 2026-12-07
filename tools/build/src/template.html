@@ -113,19 +113,30 @@
     </div>
   </div>
 
-  <!-- ============ map controls ============ -->
-  <div id="hud">
-    <div class="mapbtns">
-      <button id="resetView" class="tb icon" title="Reset view" aria-label="Reset view">
-        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.6-3.7M3 2.5v2.8h2.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </button>
-      <button id="topView" class="tb icon" title="View from above" aria-label="View from above">
-        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M2.5 8h11M8 2.5v11" stroke="currentColor" stroke-width="1.2"/></svg>
-      </button>
+  <!-- ============ map controls (bottom right, map-app convention) ============ -->
+  <div id="ctrls" aria-label="Map controls">
+    <button id="compass" class="ctl round" title="Point north up" aria-label="Point north up">
+      <svg viewBox="-20 -20 40 40" width="40" height="40" aria-hidden="true"><g id="needle">
+        <path d="M0,-14 L4.6,0 L-4.6,0 Z" fill="#d23f26"/><path d="M0,14 L4.6,0 L-4.6,0 Z" fill="#9b968c"/>
+        <circle r="1.6" fill="#fff"/></g></svg>
+    </button>
+    <button id="tilt" class="ctl txt" title="Switch to a flat view from above" aria-label="Switch between 2D and 3D">2D</button>
+    <div class="ctl stack2">
+      <button id="zoomIn" title="Zoom in" aria-label="Zoom in"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
+      <i></i>
+      <button id="zoomOut" title="Zoom out" aria-label="Zoom out"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
     </div>
-    <svg id="north" viewBox="-20 -20 40 40" width="40" height="40"><g id="northG"><path d="M0,-13 L5.5,7 L0,3.5 L-5.5,7 Z" fill="#1b1a18"/><path d="M0,-13 L0,3.5 L-5.5,7 Z" fill="#76726a"/></g><text x="0" y="-14" text-anchor="middle" font-size="7.5" font-weight="650" fill="#1b1a18" id="nT">N</text></svg>
-    <div id="scale"><div id="scaleBar"></div><span id="scaleTxt"></span></div>
-    <div id="readout"></div>
+    <button id="resetView" class="ctl" title="Back to the whole campus" aria-label="Back to the whole campus">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 8.2 9 3.5l6 4.7V15H11v-4H7v4H3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+
+  <div id="readout"></div>
+
+  <div id="attrib">
+    <div id="scale" title="Scale at the centre of the view"><span id="scaleTxt"></span><div id="scaleBar"></div></div>
+    <span>Elevation: University of Moratuwa DEM (0.5 m)</span>
+    <span>Roads © OpenStreetMap contributors</span>
   </div>
 
   <div id="hint" role="status">
@@ -135,7 +146,6 @@
     <span><kbd>Click</kbd> a building for details</span>
   </div>
 
-  <div id="foot">Ground levels: university elevation model, 0.5 m grid. Roads: © OpenStreetMap contributors. All heights in metres.</div>
 </div>
 <script>/*DATA*/</script>
 <script>/*JS*/</script>

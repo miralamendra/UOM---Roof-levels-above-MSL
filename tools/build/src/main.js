@@ -446,7 +446,7 @@ function sectionSVG(it) {
 
 function renderCard() {
   const el = $('card'), it = S.sel;
-  if (!it) { el.hidden = true; el.innerHTML = ''; return; }
+  if (!it) { el.hidden = true; el.innerHTML = ''; sideState(); return; }
   const b = it.b, sf = surveyedFloors(b);
   el.hidden = false;
   el.innerHTML = `
@@ -476,6 +476,7 @@ function renderCard() {
   $('fPlus').onclick = () => { S.overrides.set(b.id, Math.min(30, it.floors + 1)); compute(); };
   $('fReset').onclick = () => { S.overrides.delete(b.id); compute(); };
   $('cardClose').onclick = () => select(null);
+  sideState();
 }
 
 /* ---------------- selection / hover ---------------- */
@@ -615,16 +616,40 @@ function updatePick() {
 /* ---------------- hud: north arrow + scale ---------------- */
 function updateHud() {
   const az = controls.getAzimuthalAngle();
-  $('northG').setAttribute('transform', `rotate(${(az * 180 / Math.PI).toFixed(1)})`);
-  const nx = Math.sin(az) * -16, ny = -Math.cos(az) * 16;
-  const nt = $('nT'); nt.setAttribute('x', (-nx * 1.25).toFixed(1)); nt.setAttribute('y', (ny * 1.25 + 3).toFixed(1));
+  $('needle').setAttribute('transform', `rotate(${(az * 180 / Math.PI).toFixed(2)})`);
+  const flat = controls.getPolarAngle() < 0.12;
+  const tilt = $('tilt');
+  if (tilt.textContent !== (flat ? '3D' : '2D')) {
+    tilt.textContent = flat ? '3D' : '2D';
+    tilt.title = flat ? 'Switch to a tilted 3D view' : 'Switch to a flat view from above';
+  }
   const dist = camera.position.distanceTo(controls.target);
   const mpp = 2 * dist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / canvas.clientHeight;
-  const want = mpp * 110, p = Math.pow(10, Math.floor(Math.log10(want)));
-  const nice = [1, 2, 5, 10].map((k) => k * p).reduce((a, b) => (Math.abs(b - want) < Math.abs(a - want) ? b : a));
+  const want = mpp * 80, p = Math.pow(10, Math.floor(Math.log10(want)));
+  const nice = [1, 2, 5, 10].map((k) => k * p).filter((v) => v / mpp <= 110).pop() || p;
   $('scaleBar').style.width = (nice / mpp).toFixed(0) + 'px';
-  $('scaleTxt').textContent = `${nice} m`;
+  $('scaleTxt').textContent = nice >= 1000 ? `${nice / 1000} km` : `${nice} m`;
 }
+
+/* compass, zoom and 2D/3D: keep the current centre, change only the camera around it */
+function orbitTo({ az, polar, dist }, ms = 650) {
+  const off = camera.position.clone().sub(controls.target);
+  const sph = new THREE.Spherical().setFromVector3(off);
+  if (az != null) {
+    let d = az - sph.theta; d = Math.atan2(Math.sin(d), Math.cos(d)); sph.theta += d;
+  }
+  if (polar != null) sph.phi = polar;
+  if (dist != null) sph.radius = THREE.MathUtils.clamp(dist, controls.minDistance, controls.maxDistance);
+  sph.makeSafe();
+  animateTo(controls.target.clone().add(new THREE.Vector3().setFromSpherical(sph)), controls.target.clone(), ms);
+}
+$('compass').onclick = () => orbitTo({ az: 0 });
+$('zoomIn').onclick = () => orbitTo({ dist: camera.position.distanceTo(controls.target) / 1.6 }, 350);
+$('zoomOut').onclick = () => orbitTo({ dist: camera.position.distanceTo(controls.target) * 1.6 }, 350);
+$('tilt').onclick = () => {
+  const flat = controls.getPolarAngle() < 0.12;
+  orbitTo(flat ? { polar: 0.95 } : { polar: 0.001, az: 0 });
+};
 
 /* ---------------- controls wiring ---------------- */
 function bindPair(numId, rangeId, key, after) {
@@ -653,7 +678,6 @@ $('lbl').addEventListener('change', (e) => { S.labels = e.target.checked; dirty 
 $('rds').addEventListener('change', (e) => { terrainUniforms.uRoadsOn.value = e.target.checked ? 1 : 0; dirtyPick = true; dirty = true; });
 $('cnt').addEventListener('change', (e) => { terrainUniforms.uContours.value = e.target.checked ? 1 : 0; dirty = true; });
 $('resetView').onclick = () => homeView();
-$('topView').onclick = () => planView();
 $('csv').onclick = () => {
   const head = ['Building no.', 'Zone', 'Building', 'Department', 'Floors (recorded)', 'Floors (used)', 'Ground level (m above MSL)', 'Lowest ground (m)', 'Highest ground (m)',
     'Building height (m)', 'Top height (m above MSL)', 'Above (+) or below (-) limit (m)', 'Floors allowed under limit'];
@@ -670,6 +694,10 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (!$('help').hi
 function toggle(panelId, btnId, force) {
   const p = $(panelId), open = force ?? p.hidden;
   p.hidden = !open; $(btnId).setAttribute('aria-expanded', String(open));
+  sideState();
+}
+function sideState() {
+  $('app').classList.toggle('side-open', !$('card').hidden || !$('listPanel').hidden || !$('help').hidden);
 }
 $('listBtn').onclick = () => { toggle('listPanel', 'listBtn'); if (!$('listPanel').hidden && S.sel) tbody.querySelector(`tr[data-id="${S.sel.b.id}"]`)?.scrollIntoView({ block: 'nearest' }); };
 $('helpBtn').onclick = () => toggle('help', 'helpBtn');
