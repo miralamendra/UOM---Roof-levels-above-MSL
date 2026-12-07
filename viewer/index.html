@@ -178,8 +178,8 @@ td .m{color:var(--accent);font-weight:600}
 #tip .r{color:#cfcbc2}
 
 /* map controls: bottom right, like the major web maps */
-#ctrls{position:absolute;right:16px;bottom:34px;display:flex;flex-direction:column;align-items:center;gap:10px;transition:right .25s ease}
-#app.side-open #ctrls{right:412px}
+/* fixed beside the left panel: never moves, never covered by the building card or list */
+#ctrls{position:absolute;left:328px;top:16px;display:flex;flex-direction:column;align-items:center;gap:10px}
 .ctl{width:40px;height:40px;padding:0;border:none;border-radius:8px;background:#fff;color:#3c3a36;
   box-shadow:0 1px 3px rgba(0,0,0,.22),0 1px 1px rgba(0,0,0,.06);display:flex;align-items:center;justify-content:center}
 .ctl:hover{background:#f6f5f2;color:var(--ink)}
@@ -211,15 +211,14 @@ kbd{font:inherit;font-weight:600;color:#fff;background:rgba(255,255,255,.12);bor
 
 
 @media (max-width:1180px){
-  #left{width:280px} #right{width:340px} #app.side-open #ctrls{right:368px}
+  #left{width:280px} #right{width:340px} #ctrls{left:308px}
   #hint{display:none}
 }
 @media (max-width:820px){
   #left{width:auto;right:12px;left:12px;top:12px;max-height:42vh}
   #right{top:auto;left:12px;right:12px;bottom:12px;width:auto;max-height:50vh}
   #hint,#readout{display:none}
-  #ctrls{bottom:auto;top:12px;right:12px}
-  #app.side-open #ctrls{right:12px}
+  #ctrls{left:auto;top:auto;right:12px;bottom:calc(50vh + 24px)}
   #attrib > span:last-child{display:none}
 }
 </style>
