@@ -507,8 +507,8 @@ function flyTo(it) {
   animateTo(tgt.clone().add(dir.multiplyScalar(dist)), tgt);
 }
 function homeView(ms = 900) {
-  const t = worldOf(CX, 10, CZ);
-  animateTo(new THREE.Vector3(t.x - 420, 430, t.z + 680), t, ms);
+  const t = worldOf(CX - 58, 10, CZ - 36); // shifted so the campus sits right of the side panel
+  animateTo(new THREE.Vector3(t.x - 300, 305, t.z + 485), t, ms);
 }
 function planView() {
   const t = worldOf(CX, 10, CZ);
@@ -741,8 +741,8 @@ function frame(now) {
 resize();
 compute();
 {
-  const t = worldOf(CX, 10, CZ);
-  camera.position.set(t.x - 420, 430, t.z + 680);
+  const t = worldOf(CX - 58, 10, CZ - 36);
+  camera.position.set(t.x - 300, 305, t.z + 485);
   controls.target.copy(t);
 }
 requestAnimationFrame(frame);
